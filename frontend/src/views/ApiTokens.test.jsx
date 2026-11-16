@@ -48,7 +48,7 @@ const openSheet = async () => {
 const click = async el => { await act(async () => { el.click() }); await act(async () => {}) }
 const byText = (h, txt) => [...h.querySelectorAll('button, .lrow, [role=button]')].find(b => b.textContent.includes(txt))
 
-const TOK = { id: 't_1', name: 'Claude', hint: 'abcdef', scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' }, created: Date.now() - 3600e3, exp: null, used: null }
+const TOK = { id: 't_1', name: 'Claude', hint: 'abcdef', scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' }, created: Date.now() - 3600e3, exp: null, used: null }
 beforeEach(() => {
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   mocks.sheets = []; mocks.calls = []; mocks.toasts = []; mocks.confirm = null
@@ -64,7 +64,7 @@ describe('API tokens page', () => {
     await click(byText(host, 'New token'))
     const sheet = await openSheet()
     await click(byText(sheet, 'Make token'))
-    expect(mocks.calls.at(-1)).toEqual(['/api/tokens', { name: 'API token', scopes: { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off' }, days: 90 }])
+    expect(mocks.calls.at(-1)).toEqual(['/api/tokens', { name: 'API token', scopes: { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' }, days: 90 }])
     expect(sheet.querySelector('.intg-secret').textContent).toBe('ogt_' + 'x'.repeat(43))
     expect(sheet.textContent).toContain('only time openGym shows it')
     expect(host.textContent).toContain('Claude')

@@ -22,7 +22,7 @@ import { createRemoteProfile } from './remote.js'
 
 export const MAX_BODY = 1024 * 1024
 // api/oauth.js DEFAULT_SCOPE (the api is not a dependency of this package), plus a refresh token.
-export const DEFAULT_SCOPE = 'workouts:view plans:apply bodyweight:view offline_access'
+export const DEFAULT_SCOPE = 'workouts:view plans:apply bodyweight:view nutrition:apply offline_access'
 const TOKEN_RE = /^ogt_[A-Za-z0-9_-]{43}$/
 
 /** A tiny fixed-window counter: take(key) → seconds to wait, 0 within budget. */

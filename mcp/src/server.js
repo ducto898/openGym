@@ -8,9 +8,10 @@ import { TOOLS } from './tools.js'
 import { WRITE_TOOLS } from './write-tools.js'
 import { ROUTINE_TOOLS } from './routine-tools.js'
 import { IMPORT_TOOLS } from './import-tools.js'
+import { NUTRITION_TOOLS, NUTRITION_TOOL_NAMES, NUTRITION_INSTRUCTIONS, nutritionConfigured } from './nutrition-tools.js'
 
 export const VERSION = '0.2.0'
-export const ALL_TOOLS = [...TOOLS, ...WRITE_TOOLS, ...IMPORT_TOOLS, ...ROUTINE_TOOLS]
+export const ALL_TOOLS = [...TOOLS, ...WRITE_TOOLS, ...IMPORT_TOOLS, ...ROUTINE_TOOLS, ...NUTRITION_TOOLS]
 
 // What each tool needs of a scoped token: [category, level] (api/tokens.js TOKEN_CATEGORIES).
 export const TOOL_NEEDS = {
@@ -22,9 +23,13 @@ export const TOOL_NEEDS = {
   search_exercises: [['workouts', 'view'], ['plans', 'view']],
   log_workout: ['workouts', 'apply'], import_history: ['workouts', 'apply'], get_import_format: ['workouts', 'apply'],
   create_routine: ['plans', 'apply'], update_routine: ['plans', 'apply'], delete_routine: ['plans', 'apply'],
+  // The food diary (nutrition-tools.js), offered only when a Compound V server is configured.
+  search_food: ['nutrition', 'view'], get_food: ['nutrition', 'view'], lookup_barcode: ['nutrition', 'view'],
+  get_day: ['nutrition', 'view'], get_range: ['nutrition', 'view'],
+  log_meal: ['nutrition', 'apply'], update_meal: ['nutrition', 'apply'], delete_meal: ['nutrition', 'apply'],
 }
 const RANK = { off: 0, view: 1, apply: 2 }
-const WRITES = new Set(['log_workout', 'import_history', 'create_routine', 'update_routine', 'delete_routine'])
+const WRITES = new Set(['log_workout', 'import_history', 'create_routine', 'update_routine', 'delete_routine', 'log_meal', 'update_meal', 'delete_meal'])
 
 /** Whether a token holding `scopes` can use tool `name`. No scopes (the data folder, a paired
  *  session): every tool. A tool not in TOOL_NEEDS is never offered to a scoped token. */
@@ -50,13 +55,15 @@ export const INSTRUCTIONS = [
 
 /** A McpServer with the tools `scopes` allow. `around(fn)` runs each call (the HTTP server puts
  *  the request's profile around it). */
-export function buildServer({ scopes = null, around = fn => fn() } = {}) {
+export function buildServer({ scopes = null, around = fn => fn(), env = process.env } = {}) {
+  const diary = nutritionConfigured(env) && [...NUTRITION_TOOL_NAMES].some(n => toolAllowed(n, scopes))
   // `name` is the id clients key tools by (mcp__opengym__…); `title` is what a client shows.
-  const server = new McpServer({ name: 'opengym', title: 'openGym', version: VERSION, websiteUrl: 'https://opengym.ch' }, { instructions: INSTRUCTIONS })
+  const server = new McpServer({ name: 'opengym', title: 'openGym', version: VERSION, websiteUrl: 'https://opengym.ch' }, { instructions: diary ? INSTRUCTIONS + ' ' + NUTRITION_INSTRUCTIONS : INSTRUCTIONS })
   for (const t of ALL_TOOLS) {
     if (!toolAllowed(t.name, scopes)) continue
+    if (NUTRITION_TOOL_NAMES.has(t.name) && !diary) continue
     const annotations = WRITES.has(t.name)
-      ? { readOnlyHint: false, destructiveHint: t.name === 'delete_routine', idempotentHint: t.name === 'log_workout', openWorldHint: false }
+      ? { readOnlyHint: false, destructiveHint: t.name === 'delete_routine' || t.name === 'delete_meal', idempotentHint: t.name === 'log_workout', openWorldHint: false }
       : { readOnlyHint: true, openWorldHint: false }
     server.tool(t.name, t.description, t.schema, annotations, async params => {
       try {

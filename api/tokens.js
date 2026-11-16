@@ -30,6 +30,9 @@ export const TOKEN_CATEGORIES = [
   { id: 'bodyweight', max: 'apply' },
   { id: 'measurements', max: 'apply' },
   { id: 'notes', max: 'view' },
+  // The food diary (fork): no key of this document; the MCP's nutrition tools (mcp/src/nutrition-tools.js)
+  // carry it to the Compound V server with the profile's id.
+  { id: 'nutrition', max: 'apply' },
 ];
 export const TOKEN_CATEGORY_IDS = TOKEN_CATEGORIES.map(c => c.id);
 export const TOKENS_MAX = 10;

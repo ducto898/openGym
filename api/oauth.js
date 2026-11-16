@@ -48,7 +48,7 @@ const rsha = v => crypto.createHash('sha256').update('opengym-refresh:' + v).dig
 /** Scope words for the connector, one per category and level: "workouts:view", "plans:apply". */
 export const SCOPES = TOKEN_CATEGORIES.flatMap(c => (c.max === 'apply' ? [`${c.id}:view`, `${c.id}:apply`] : [`${c.id}:view`]));
 /** What the 401 asks for when the assistant asks for nothing: enough to read the training and plan it. */
-export const DEFAULT_SCOPE = 'workouts:view plans:apply bodyweight:view';
+export const DEFAULT_SCOPE = 'workouts:view plans:apply bodyweight:view nutrition:apply';
 /** A scope string as a token scope map (unknown words ignored, the highest level per category). */
 export function scopesFrom(str) {
   const out = {};

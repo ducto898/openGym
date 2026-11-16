@@ -10,7 +10,7 @@ vi.mock('../lib/api.js', () => ({
     calls.push({ path, body: init?.body ? JSON.parse(init.body) : null })
     if (path.startsWith('/api/oauth/request')) {
       if (path.includes('gone')) throw new Error('expired')
-      return { id: 'r1', client: 'Claude', redirectHost: 'claude.ai', scopes: { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off' } }
+      return { id: 'r1', client: 'Claude', redirectHost: 'claude.ai', scopes: { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' } }
     }
     return { redirect: 'https://claude.ai/api/mcp/auth_callback?code=c&state=s' }
   }),
@@ -33,7 +33,7 @@ describe('the connector consent screen', () => {
     expect(host.textContent).toContain('claude.ai')
     await act(async () => { btn('Allow').click() })
     const approve = calls.find(c => c.path === '/api/oauth/approve')
-    expect(approve.body).toEqual({ id: 'r1', scopes: { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off' }, days: 90 })
+    expect(approve.body).toEqual({ id: 'r1', scopes: { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' }, days: 90 })
     expect(assign).toHaveBeenCalledWith('https://claude.ai/api/mcp/auth_callback?code=c&state=s')
   })
   it('an expired request says so and makes nothing', async () => {

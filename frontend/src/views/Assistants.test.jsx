@@ -42,7 +42,7 @@ let host, root
 const render = async el => { await act(async () => { root.render(el) }); await act(async () => {}) }
 const click = async el => { await act(async () => { el.click() }); await act(async () => {}) }
 const byText = (h, txt) => [...h.querySelectorAll('button')].find(b => b.textContent.includes(txt))
-const CONN = (assistant, used) => ({ id: 't_' + assistant, name: 'x (connector)', hint: 'abc', scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' }, created: 1, exp: null, used, connector: { assistant, client: assistant } })
+const CONN = (assistant, used) => ({ id: 't_' + assistant, name: 'x (connector)', hint: 'abc', scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' }, created: 1, exp: null, used, connector: { assistant, client: assistant } })
 
 beforeEach(() => {
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
