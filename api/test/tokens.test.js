@@ -181,3 +181,9 @@ test('a connector access token past aexp is not found; rotateToken changes the v
   assert.equal(findToken(db, token, () => user, 6000), null);
   assert.equal(findToken(db, next, () => user, 6000), row);
 });
+
+test('a nutrition-only token reads nothing of the document and is noted as no read', () => {
+  const S = { unit: 'kg', workouts: [{ id: 'w' }], _rev: 3 };
+  assert.deepEqual(Object.keys(scopedState(S, { nutrition: 'apply' })), []);
+  assert.deepEqual(readCategories({ nutrition: 'view', workouts: 'view' }), ['workouts']);
+});

@@ -2,6 +2,7 @@
 // headers carry the request's profile, the token's nutrition level is checked before any call,
 // errors come back as codes, and the tools are listed only when configured and granted.
 import { describe, test, expect, afterEach, beforeEach } from 'vitest'
+import { z } from 'zod'
 import http from 'node:http'
 import { withProfile } from '../src/state.js'
 import { buildServer, toolAllowed, TOOL_NEEDS, ALL_TOOLS } from '../src/server.js'
@@ -79,6 +80,21 @@ describe('nutrition tools', () => {
     await expect(as(null, () => T.update_meal.handler({ meal_id: 1 }, { env }))).rejects.toMatchObject({ code: 'ERATE' })
     // another profile has its own hour
     await as(null, () => T.update_meal.handler({ meal_id: 1 }, { env }), 'u_2')
+  })
+})
+
+describe('item rules', () => {
+  const items = z.object(T.log_meal.schema).shape.items
+  const ok = v => items.safeParse([v]).success
+  test('catalogue numbers are never replaced by the assistant own numbers', () => {
+    expect(ok({ source: 'nin_dish', code: 'VPF-1', servings: 1 })).toBe(true)
+    expect(ok({ source: 'nin_dish', label: 'Phở', nutrients: { kcal: 400 } })).toBe(false)
+    expect(ok({ source: 'nin_dish', code: 'VPF-1', nutrients: { kcal: 1 } })).toBe(false)
+    expect(ok({ source: 'user', label: 'Bánh', nutrients: { kcal: 250 } })).toBe(true)
+    expect(ok({ source: 'user', label: 'Bánh' })).toBe(false)
+    expect(ok({ source: 'recipe', code: 'com-tam', components: { bi: 0, suon: 5 } })).toBe(true)
+    expect(ok({ source: 'recipe', code: 'com-tam', components: { suon: 6 } })).toBe(false)
+    expect(ok({ source: 'nin_dish', code: 'VPF-1', components: { x: 0 } })).toBe(false)
   })
 })
 

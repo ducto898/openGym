@@ -91,8 +91,19 @@ const item = z.object({
   share: z.number().positive().max(1).optional().describe('fraction of a shared dish eaten, 0-1 (default 1)'),
   label: z.string().max(120).optional().describe('display name override; required for quick-add'),
   nutrients: z.record(z.string(), z.number()).optional().describe('quick-add only: { kcal, protein_g, ... } as the user stated them'),
-  components: z.record(z.string(), z.number().min(0).max(10)).optional()
+  components: z.record(z.string(), z.number().min(0).max(5)).optional()
     .describe('source=recipe only: { component_key: multiplier }; 0 = absent, 1 = default, 2 = double, 0.5 = half (e.g. 50% sugar). Keys from get_food.'),
+}).superRefine((it, ctx) => {
+  // Compound V takes an item without a code as a quick-add whatever its source: only source user
+  // may be one, so catalogue numbers are never replaced by the assistant's own.
+  if (it.source === 'user') {
+    if (!it.label || it.nutrients?.kcal === undefined) ctx.addIssue({ code: 'custom', message: 'a quick-add (source user) needs label and nutrients.kcal, as the user stated them' })
+    if (it.code) ctx.addIssue({ code: 'custom', message: 'source user takes no code' })
+  } else {
+    if (!it.code) ctx.addIssue({ code: 'custom', message: `source ${it.source} needs a code from search_food` })
+    if (it.nutrients) ctx.addIssue({ code: 'custom', message: 'nutrients are for quick-add only (source user)' })
+  }
+  if (it.components && it.source !== 'recipe') ctx.addIssue({ code: 'custom', message: 'components are for source recipe only' })
 })
 const mealFields = {
   meal_type: z.enum(MEAL_TYPES).optional(),

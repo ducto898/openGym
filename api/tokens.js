@@ -35,6 +35,9 @@ export const TOKEN_CATEGORIES = [
   { id: 'nutrition', max: 'apply' },
 ];
 export const TOKEN_CATEGORY_IDS = TOKEN_CATEGORIES.map(c => c.id);
+// Categories with keys in this document: `nutrition` has none (its data is Compound V's), so it never
+// makes the settings readable nor is noted as a read in the sharing log.
+const DOC_CATEGORY_IDS = TOKEN_CATEGORY_IDS.filter(id => id !== 'nutrition');
 export const TOKENS_MAX = 10;
 export const TOKEN_DAYS = [7, 30, 90, 365, 0];   // 0: until revoked
 export const DEFAULT_DAYS = 90;
@@ -197,7 +200,7 @@ function keyClass(k) {
 const readable = (k, scopes) => {
   const c = keyClass(k);
   if (c === false) return false;
-  if (c === 'book' || c === null) return TOKEN_CATEGORY_IDS.some(id => allows(scopes, id, 'view'));
+  if (c === 'book' || c === null) return DOC_CATEGORY_IDS.some(id => allows(scopes, id, 'view'));
   return c.some(id => allows(scopes, id, 'view'));
 };
 const writable = (k, scopes) => {
@@ -217,7 +220,7 @@ export function scopedState(S, scopes) {
 }
 
 /** The categories a token at `scopes` may read, as the sharing log names them. */
-export const readCategories = scopes => TOKEN_CATEGORY_IDS.filter(id => allows(scopes, id, 'view'));
+export const readCategories = scopes => DOC_CATEGORY_IDS.filter(id => allows(scopes, id, 'view'));
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
