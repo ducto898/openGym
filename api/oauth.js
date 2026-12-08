@@ -131,7 +131,8 @@ const cleanName = (v, fallback) => String(v || '').replace(/[\u0000-\u001f\u007f
 /** RFC 7591 registration. { status, body } */
 export function registerClient(db, body, now = Date.now()) {
   const uris = Array.isArray(body?.redirect_uris) ? body.redirect_uris.filter(u => typeof u === 'string') : [];
-  if (!uris.length || uris.length > 5 || !uris.every(redirectOk)) return { status: 400, body: { error: 'invalid_redirect_uri', error_description: 'redirect_uris: 1-5 https addresses (or http on localhost)' } };
+  // Up to 10, like a CIMD document: Gemini registers six (oauth-redirect{,-sandbox,-test}.googleusercontent.com, /r/ and /a/).
+  if (!uris.length || uris.length > 10 || !uris.every(redirectOk)) return { status: 400, body: { error: 'invalid_redirect_uri', error_description: 'redirect_uris: 1-10 https addresses (or http on localhost)' } };
   const name = cleanName(body?.client_name, 'MCP client');
   const grants = Array.isArray(body?.grant_types) ? GRANTS.filter(g => body.grant_types.includes(g)) : ['authorization_code'];
   if (!grants.includes('authorization_code')) grants.unshift('authorization_code');

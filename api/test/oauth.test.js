@@ -172,6 +172,15 @@ test('refresh rotates the access and the refresh token; a replayed refresh token
   assert.equal(db.apiTokens.length, 0);
 });
 
+test('Gemini registers its six Google redirect URIs; more than ten is still refused', () => {
+  const db = {};
+  const g = ['', '-sandbox', '-test'].flatMap(e => ['r', 'a'].map(k => `https://oauth-redirect${e}.googleusercontent.com/${k}/x`));
+  const r = oauth.registerClient(db, { client_name: 'Gemini', redirect_uris: g, token_endpoint_auth_method: 'client_secret_basic' });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.token_endpoint_auth_method, 'none');
+  assert.equal(oauth.registerClient(db, { redirect_uris: Array.from({ length: 11 }, (_, i) => `https://a.example/${i}`) }).status, 400);
+});
+
 test('Gemini keeps its refresh token: only the access token rotates, and reusing it never ends the connection', () => {
   const now = 1_000_000;
   const { db, id, t, row } = connected({ now, redirect: 'https://oauth-redirect.googleusercontent.com/r/gemini', name: 'Gemini' });
