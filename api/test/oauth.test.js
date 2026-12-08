@@ -98,19 +98,19 @@ test('deny sends access_denied back; an expired request cannot be approved', () 
 const ROW = (over = {}) => ({ id: 't_1', userId: 'u1', sv: 0, h: 'x'.repeat(64), hint: 'abc', name: 'Claude (connector)', scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' }, created: 1, exp: null, used: null, ...over });
 const owner = () => ({ id: 'u1', sv: 0 });
 
-function connected({ scope = 'workouts:view offline_access', now = 1_000_000, days = 0, grants } = {}) {
+function connected({ scope = 'workouts:view offline_access', now = 1_000_000, days = 0, grants, redirect = CLAUDE, name = 'Claude' } = {}) {
   const db = { apiTokens: [] };
-  const id = oauth.registerClient(db, { client_name: 'Claude', redirect_uris: [CLAUDE], ...(grants ? { grant_types: grants } : {}) }).body.client_id;
+  const id = oauth.registerClient(db, { client_name: name, redirect_uris: [redirect], ...(grants ? { grant_types: grants } : {}) }).body.client_id;
   const pending = new Map(), codes = new Map();
   const { v, c } = pkce();
-  const a = oauth.startAuthorize(db, q({ client_id: id, redirect_uri: CLAUDE, response_type: 'code', code_challenge: c, code_challenge_method: 'S256', state: 's', scope }), pending, now, { issuer: 'https://gym.example', resource: 'https://gym.example/mcp' });
+  const a = oauth.startAuthorize(db, q({ client_id: id, redirect_uri: redirect, response_type: 'code', code_challenge: c, code_challenge_method: 'S256', state: 's', scope }), pending, now, { issuer: 'https://gym.example', resource: 'https://gym.example/mcp' });
   const ok = oauth.approve(pending, codes, a.request.id, {}, (name, scopes, d, connector) => {
     const row = ROW({ exp: days ? now + days * 86400000 : null });
     db.apiTokens.push(row);
     return { value: 'ogt_' + 'a'.repeat(43), scopes: row.scopes, expiresIn: days ? days * 86400 : null, row, connector };
   }, now);
   const back = new URL(ok.redirect);
-  const t = oauth.exchange(codes, q({ grant_type: 'authorization_code', code: back.searchParams.get('code'), code_verifier: v, client_id: id, redirect_uri: CLAUDE }), db, now);
+  const t = oauth.exchange(codes, q({ grant_type: 'authorization_code', code: back.searchParams.get('code'), code_verifier: v, client_id: id, redirect_uri: redirect }), db, now);
   return { db, id, back, t, row: db.apiTokens[0], request: a.request };
 }
 
@@ -170,6 +170,25 @@ test('refresh rotates the access and the refresh token; a replayed refresh token
   assert.equal(replay.body.error, 'invalid_grant');
   assert.equal(replay.changed, true);
   assert.equal(db.apiTokens.length, 0);
+});
+
+test('Gemini keeps its refresh token: only the access token rotates, and reusing it never ends the connection', () => {
+  const now = 1_000_000;
+  const { db, id, t, row } = connected({ now, redirect: 'https://oauth-redirect.googleusercontent.com/r/gemini', name: 'Gemini' });
+  assert.equal(row.connector.assistant, 'gemini');
+  let access = row.h;
+  for (const later of [1000, oauth.ACCESS_TTL_MS + 5000, 2 * oauth.ACCESS_TTL_MS + 9000]) {
+    const r = oauth.refresh(db, q({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token, client_id: id }), owner, now + later);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.refresh_token, t.body.refresh_token, 'the same refresh token comes back');
+    assert.notEqual(row.h, access, 'the access token still rotates');
+    access = row.h;
+    assert.equal(db.apiTokens.length, 1);
+  }
+  // Revoking it still ends the connection.
+  assert.equal(oauth.revocable(db, t.body.refresh_token, () => null), row);
+  // Claude's still rotates (the test above), and another client cannot use Gemini's.
+  assert.equal(oauth.refresh(db, q({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token, client_id: 'ogc_other' }), owner, now + 3 * oauth.ACCESS_TTL_MS).body.error, 'invalid_grant');
 });
 
 test('refresh is refused once the connection ended or the account signed out everywhere', () => {

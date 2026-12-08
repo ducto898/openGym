@@ -23,7 +23,8 @@
  *               token. A client that asked for `offline_access` (Claude does when it is listed) or
  *               registered the refresh_token grant gets a refresh token: then the access token
  *               lives a day, and each refresh rotates both (OAuth 2.1 for public clients). A
- *               refresh token used twice ends the connection. The connection itself still ends
+ *               refresh token used twice ends the connection (except Gemini's, which Google
+ *               requires to stay the same: only its access token rotates). The connection itself still ends
  *               when the person chose on the consent screen.
  *   revoke      RFC 7009: an assistant that disconnects can end its token.
  *
@@ -344,8 +345,12 @@ export function refresh(db, form, ownerOf, now = Date.now()) {
     return bad('this refresh token was already used, so the connection was ended for safety; connect the assistant again', true);
   }
   const access = rotateToken(row);
-  const next = REFRESH_PREFIX + rnd(32);
-  row.connector = { ...row.connector, prh: stale ? row.connector.prh : row.connector.rh, rh: rsha(next), rotated: now };
+  // Gemini keeps the refresh token it got first and expects it back unchanged (Google's Connected
+  // apps OAuth guide: "you must avoid rotating the Refresh Token"); rotating it would end the
+  // connection on Gemini's second refresh. So Gemini gets the same one; the access token still rotates.
+  const keep = row.connector.assistant === 'gemini' && !stale;
+  const next = keep ? value : REFRESH_PREFIX + rnd(32);
+  row.connector = keep ? { ...row.connector, rotated: now } : { ...row.connector, prh: stale ? row.connector.prh : row.connector.rh, rh: rsha(next), rotated: now };
   row.aexp = Math.min(now + ACCESS_TTL_MS, row.exp || Infinity);
   const client = clientOf(db, row.connector.client);
   if (client) client.used = now;
